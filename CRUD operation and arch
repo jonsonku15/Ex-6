@@ -1,0 +1,155 @@
+@@ -0,0 +1,154 @@
+import java.sql.*;
+import java.util.*;
+
+// -------- Model --------
+class Employee {
+    private int empId;
+    private String name;
+    private String designation;
+    private double salary;
+
+    public Employee() {}
+
+    public Employee(int empId, String name, String designation, double salary) {
+        this.empId = empId;
+        this.name = name;
+        this.designation = designation;
+        this.salary = salary;
+    }
+
+    public int getEmpId() { return empId; }
+    public void setEmpId(int empId) { this.empId = empId; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public String getDesignation() { return designation; }
+    public void setDesignation(String designation) { this.designation = designation; }
+    public double getSalary() { return salary; }
+    public void setSalary(double salary) { this.salary = salary; }
+
+    @Override
+    public String toString() {
+        return "ID: " + empId + ", Name: " + name + ", Designation: " + designation + ", Salary: " + salary;
+    }
+}
+
+// -------- DAO --------
+class EmployeeDAO {
+    private final String url = "jdbc:mysql://localhost:3306/companydb";
+    private final String user = "root";
+    private final String password = "password";
+
+    public Connection getConnection() throws SQLException, ClassNotFoundException {
+        Class.forName("com.mysql.cj.jdbc.Driver");
+        return DriverManager.getConnection(url, user, password);
+    }
+
+    // Create
+    public void addEmployee(Employee emp) {
+        String sql = "INSERT INTO employees VALUES (?, ?, ?, ?)";
+        try (Connection con = getConnection(); PreparedStatement pst = con.prepareStatement(sql)) {
+            pst.setInt(1, emp.getEmpId());
+            pst.setString(2, emp.getName());
+            pst.setString(3, emp.getDesignation());
+            pst.setDouble(4, emp.getSalary());
+            pst.executeUpdate();
+            System.out.println("Employee added successfully!");
+        } catch (Exception e) { System.out.println("Error: " + e.getMessage()); }
+    }
+
+    // Read
+    public List<Employee> getAllEmployees() {
+        List<Employee> list = new ArrayList<>();
+        String sql = "SELECT * FROM employees";
+        try (Connection con = getConnection(); Statement st = con.createStatement(); ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                Employee emp = new Employee(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getDouble(4));
+                list.add(emp);
+            }
+        } catch (Exception e) { System.out.println("Error: " + e.getMessage()); }
+        return list;
+    }
+
+    // Update
+    public void updateEmployeeSalary(int empId, double newSalary) {
+        String sql = "UPDATE employees SET salary=? WHERE emp_id=?";
+        try (Connection con = getConnection(); PreparedStatement pst = con.prepareStatement(sql)) {
+            pst.setDouble(1, newSalary);
+            pst.setInt(2, empId);
+            int rows = pst.executeUpdate();
+            if(rows>0) System.out.println("Salary updated successfully!");
+            else System.out.println("Employee not found.");
+        } catch (Exception e) { System.out.println("Error: " + e.getMessage()); }
+    }
+
+    // Delete
+    public void deleteEmployee(int empId) {
+        String sql = "DELETE FROM employees WHERE emp_id=?";
+        try (Connection con = getConnection(); PreparedStatement pst = con.prepareStatement(sql)) {
+            pst.setInt(1, empId);
+            int rows = pst.executeUpdate();
+            if(rows>0) System.out.println("Employee deleted successfully!");
+            else System.out.println("Employee not found.");
+        } catch (Exception e) { System.out.println("Error: " + e.getMessage()); }
+    }
+}
+
+// -------- Controller --------
+class EmployeeController {
+    private EmployeeDAO dao = new EmployeeDAO();
+
+    public void addEmployee(Employee emp) { dao.addEmployee(emp); }
+    public List<Employee> viewEmployees() { return dao.getAllEmployees(); }
+    public void updateSalary(int empId, double newSalary) { dao.updateEmployeeSalary(empId, newSalary); }
+    public void deleteEmployee(int empId) { dao.deleteEmployee(empId); }
+}
+
+// -------- Main --------
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        EmployeeController controller = new EmployeeController();
+
+        while(true) {
+            System.out.println("\n--- Employee Management System ---");
+            System.out.println("1. Add Employee");
+            System.out.println("2. View All Employees");
+            System.out.println("3. Update Salary");
+            System.out.println("4. Delete Employee");
+            System.out.println("5. Exit");
+            System.out.print("Enter choice: ");
+            int choice = sc.nextInt();
+            sc.nextLine(); // consume newline
+
+            switch(choice) {
+                case 1:
+                    System.out.print("ID: "); int id = sc.nextInt(); sc.nextLine();
+                    System.out.print("Name: "); String name = sc.nextLine();
+                    System.out.print("Designation: "); String des = sc.nextLine();
+                    System.out.print("Salary: "); double sal = sc.nextDouble();
+                    controller.addEmployee(new Employee(id, name, des, sal));
+                    break;
+                case 2:
+                    List<Employee> list = controller.viewEmployees();
+                    if(list.isEmpty()) System.out.println("No records found.");
+                    else list.forEach(System.out::println);
+                    break;
+                case 3:
+                    System.out.print("Employee ID: "); int uid = sc.nextInt();
+                    System.out.print("New Salary: "); double usal = sc.nextDouble();
+                    controller.updateSalary(uid, usal);
+                    break;
+                case 4:
+                    System.out.print("Employee ID: "); int did = sc.nextInt();
+                    controller.deleteEmployee(did);
+                    break;
+                case 5:
+                    System.out.println("Exiting...");
+                    sc.close();
+                    return;
+                default:
+                    System.out.println("Invalid choice!");
+            }
+        }
+    }
+}
